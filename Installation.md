@@ -10,7 +10,7 @@ How Nami stays safe: it creates exactly one new folder, `<game>/nami/`, and neve
 |---|---|---|
 | Windows 10/11 x64 | Only supported platform | Settings: System: About |
 | A Unity game (Mono or IL2CPP) | Any Unity game on Windows x64 | See step 0 below |
-| `nami-1.0.1.zip` | About 150 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
+| `nami-1.0.2.zip` | About 150 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
 | Backup of the game | A copy of the game folder, or ability to re-download | Second copy exists, or Steam/GOG verify available |
 | No Doorstop proxy in the game folder | `winhttp.dll` or `doorstop_config.ini` with `enabled=true` conflicts with Nami | Game folder has neither file |
 
@@ -25,7 +25,23 @@ How Nami stays safe: it creates exactly one new folder, `<game>/nami/`, and neve
 
 **If your antivirus flags `nami_boot.exe`:** this is expected. The flag is for the injection technique (suspended launch plus remote thread). This is the same technique debuggers use. Either allow the file or stop here. Never turn off your antivirus for a mod loader.
 
-## Path A: release zip (recommended, no build tools)
+## Path A: setup wizard (recommended, no build tools)
+
+The release zip holds `InstallNami.exe` at its root, next to `manifest.json`, `native/`, and `dotnet/`. Double-click it and answer 5 questions. That is the whole install.
+
+1. Extract `nami-1.0.2.zip` anywhere (Downloads is fine). Keep all extracted files together: the wizard needs its payload (`manifest.json` + `native/nami_boot.exe`) beside it. Separating the exe prints `installer payload not found beside InstallNami.exe`.
+2. Double-click `InstallNami.exe`.
+3. Step 1, find your game: type the game folder path, or pick from your installed Steam games (default library only, read from `steamapps\common`; the Steam app id is auto-detected from `appmanifest_*.acf`).
+4. Step 2, confirm the game executable: pick the real game exe, not a crash handler or updater.
+5. Step 3, Steam or offline: Steam games run with full Steam context (in-game status, overlay); anything else just runs. The choice is saved to `nami.json` (`gameExe`, `steamAppId`) and the id is synced to `steam_appid.txt`.
+6. Step 4, install: the wizard copies the framework into `<game>/nami/`, writes `nami.json`, and writes `launchNami.exe` + `run-with-nami.bat` shortcuts.
+7. Step 5, done: the wizard offers to launch the game now (Steam mode needs the Steam client running first).
+
+Expected result: `<game>/nami/` exists with `mods/` inside, double-clicking `launchNami.exe` starts the game with Nami, and `nami.log` shows the boot block (same check as Path B step 6).
+
+Repair or upgrade later by re-running the `InstallNami.exe` copy inside `<game>/nami/` — same answers, fresh framework files, your mods and config untouched.
+
+## Path B: manual unzip (same zip, by hand)
 
 Every step states its expected result. Go slowly. Each step takes seconds.
 
@@ -38,7 +54,7 @@ Expected result: two copies of the game exist, or you confirmed you can re-downl
 
 ### Step 2. Unzip into place
 
-1. Open `nami-1.0.1.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes) — there is no `nami/` folder in the zip itself.
+1. Open `nami-1.0.2.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes, plus `InstallNami.exe` at the zip root) — there is no `nami/` folder in the zip itself.
 2. Create a `nami/` folder directly inside the game folder, next to the game exe, extract the zip into it, then create an empty `mods/` folder inside:
 
 ```
@@ -147,7 +163,7 @@ On IL2CPP titles the executor needs a visible game window first, so bridge lines
 
 If the `[boot]` block is missing entirely, Nami never injected. Work through [[Troubleshooting]] top to bottom.
 
-## Path B: the CLI path (build from source)
+## Path C: the CLI path (build from source)
 
 Do this only if you want the `nami` command (one-line install and launch, mod scaffolding, health checks) or if you plan to write mods. Players who finished Path A can stop here.
 
@@ -192,8 +208,8 @@ Full command list with flags: [[CLI-Reference]].
 
 ## Upgrading Nami
 
-1. Download the new `nami-1.0.1.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
-2. Re-extract it over `<game>/nami/`, letting files overwrite.
+1. Download the new `nami-1.0.2.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
+2. Easiest: extract it anywhere and run its `InstallNami.exe`, pointing at the same game folder (repair/upgrade entry point). Or re-extract it over `<game>/nami/` by hand, letting files overwrite.
 3. Your mods, config, logs, and markers survive. Framework files refresh.
 4. Boot once and check the log head for the new version line.
 
@@ -232,6 +248,7 @@ That is everything Nami ever created. There is nothing else to clean.
 - How Nami works inside: [architecture](https://github.com/asanamex/nami/blob/master/docs/architecture.md).
 
 ## Sources (repo files this page was verified against)
+- `tools/nami-setup/Program.cs`: the 5-step wizard (Steam picker via `steamapps\common` + `appmanifest_*.acf`, repair entry point).
 
 - [TUTORIAL.md](https://github.com/asanamex/nami/blob/master/TUTORIAL.md): all 7 zip steps, log block, CLI commands, upgrade and uninstall rules.
 - `native/injector/injector_exe.cpp`: `nami_boot <game.exe> <loader.dll>` usage.

@@ -149,6 +149,20 @@ Steps:
 3. Check antivirus quarantine.
 4. Open `nami.log`. No `[boot]` block means Nami never injected.
 
-Full table for this and 15 more symptoms: see `Troubleshooting.md` section 3.
+Full table for this and 19 more symptoms: see `Troubleshooting.md` section 3.
+
+## 13. How do I reload a mod without restarting the game?
+
+Rebuild the DLL into `nami/mods/` (subfolders count too) and keep playing. Nami prepares the new version privately, validates it, and swaps it in atomically — the game never restarts and scene state never resets. Plain mod fields reset (new instance); JSON state in `Context.State` migrates via `MigrateState`.
+
+Steps:
+
+1. Rebuild into `nami/mods/` (or run `nami reload <modId> [--source <dll>]` to queue the same path from a script).
+2. Watch `nami.log` for `Reloaded '<id>' gen N -> gen M`.
+3. Check `nami status` for the new generation row and `nami reload-history <mod>` for the attempt record.
+
+If the new version is broken, the old one keeps serving — a failed candidate never unloads the last-known-good generation. A crashing new version quarantines only its own generation; recovery is another reload, never an automatic rollback. No `status.json` while the game runs means no live runtime yet.
+
+Source: `src/Nami.Core/Chainloader.cs` (coordinator), `src/Nami.Core/Chainloader.Status.cs`, `src/Nami.Cli/Commands/ReloadCommand.cs`. Full behavior: [[Configuration]] section 9, commands: [[CLI-Reference]].
 
 UNVERIFIED: download URLs for future release zips and any central mod listing that may appear later. Today there is no Nami run mod store, per `TUTORIAL.md` section 5.

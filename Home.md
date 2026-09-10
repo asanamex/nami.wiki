@@ -8,6 +8,8 @@
 
 **Key facts:** Nami works with Unity Mono and IL2CPP games. It never changes your game files: everything it needs lives in one new `<game>/nami/` folder. Deleting that folder uninstalls Nami completely.
 
+**New in 1.0.2:** the release zip holds a double-click `InstallNami.exe` wizard ([[Installation]] Path A); mods reload as isolated generations without restarting ([[Configuration]] section 9, [[FAQ]] 13); `nami reload`, `nami status`, and `nami reload-history` drive and inspect the live game ([[CLI-Reference]]).
+
 ## Read the pages in this order
 
 | Page | Who it is for | What you get |

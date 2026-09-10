@@ -116,23 +116,24 @@ UNVERIFIED: the exact native build command for your machine. `docs/modding.md` s
 Step 2, pack:
 
 ```bat
-nami pack nami-1.0.1.zip
+nami pack nami-1.0.2.zip
 ```
 
 Expected output:
 
 ```text
-packed Nami 1.0.1 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.1.zip
+packed Nami 1.0.2 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.2.zip
   1234 files, 45.6 MB - self-contained installer artifact
 next steps:
-  nami install "<game>" --from C:\repo\nami-1.0.1.zip
+  nami install "<game>" --from C:\repo\nami-1.0.2.zip
   (or host the zip and point players at: nami install "<game>" --from <url>)
 ```
 
-What is inside the zip (nami-root layout):
+What is inside the zip (flat layout, about 150 MB — no `nami/` folder inside; players extract it anywhere and run `InstallNami.exe`, or extract it into `<game>/nami/` by hand):
 
 | Entry | Source |
 |---|---|
+| `InstallNami.exe` (zip root) | `tools/nami-setup` publish output — the double-click wizard (see [[Installation]] Path A) |
 | `Nami.Runtime.dll`, `Nami.Runtime.deps.json`, `Nami.Runtime.runtimeconfig.json`, `Nami.Core.dll`, `Nami.Sdk.dll`, `Nami.Tide.dll`, `Nami.Wave.dll` | `ManagedFiles` in `src/Nami.Cli/Stager.cs` |
 | `native/nami_boot.exe`, `native/nami_loader.dll` | Native build output |
 | `dotnet/...` | Bundled .NET runtime |
@@ -145,7 +146,7 @@ Step 3, host the zip anywhere (releases page, file host). Note the URL.
 ### Player flow
 
 ```bat
-nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.1.zip
+nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.2.zip
 ```
 
 Steps:
@@ -269,12 +270,9 @@ legacy lane disabled: next launch is Nami-only (payload kept).
 
 ### Late-kick timing, honestly
 
-Nami wants Doorstop timing (before first managed code). Two paths (`native/loader/inex_bootstrap.cpp`):
+Nami wants Doorstop timing (before first managed code), but the `mono_jit_init` detours are now transparent passthroughs — timing markers only, never the boot path. The watcher late sequence is the SOLE boot path (`native/loader/inex_bootstrap.cpp`): once a window is visible and the script domain is stable, one atomic drain call runs preloader `Start` (deferred out of `jit_init` so the AppDomain is stable) plus a chainloader kick (`Initialize` + `Start`, both guarded). Nami sets four `DOORSTOP_*` env vars first (`DOORSTOP_PROCESS_PATH`, `DOORSTOP_MANAGED_FOLDER_DIR` as `<exe>_Data\Managed`, `DOORSTOP_INVOKE_DLL_PATH` at `nami\inex\BepInEx\core\BepInEx.Preloader.dll`, `DOORSTOP_DLL_SEARCH_DIRS` at `nami\inex\BepInEx\core`). `doorstop_config.ini` is never read.
 
-1. Early path: a `mono_jit_init` detour runs `Doorstop.Entrypoint.Start` on the game main thread right after Mono comes up. Nami sets four `DOORSTOP_*` env vars first (`DOORSTOP_PROCESS_PATH`, `DOORSTOP_MANAGED_FOLDER_DIR` as `<exe>_Data\Managed`, `DOORSTOP_INVOKE_DLL_PATH` at `nami\inex\BepInEx\core\BepInEx.Preloader.dll`, `DOORSTOP_DLL_SEARCH_DIRS` at `nami\inex\BepInEx\core`). `doorstop_config.ini` is never read.
-2. Fallback path: if the detour misses, a background watcher fires a drain fallback plus a chainloader kick (`Initialize` + `Start`, both guarded) once a window is visible and the script domain is stable.
-
-Net effect for players: legacy mods can load late. This is normal. If `LogOutput.log` is absent, the legacy runtime has not finished a boot yet.
+Net effect for players: legacy mods always load late — they can appear after the scene is live, not at process start. This is normal, not a missed hook. If `LogOutput.log` is absent, the legacy runtime has not finished a boot yet.
 
 ## Lane 4: interop offline projection flow (IL2CPP modders)
 

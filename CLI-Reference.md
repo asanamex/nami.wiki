@@ -22,6 +22,9 @@ Short form used below: `"C:\Games\MyGame"` means your game folder.
 | `interop` | IL2CPP offline tools (4 subcommands) | No (needs IL2CPP game) |
 | `inex` | Legacy BepInEx lane (4 subcommands) | Yes |
 | `nmod` | Mod packages (2 subcommands) | `install` needs it, `info` does not |
+| `reload` | Queue a live-reload request for the running game | Yes |
+| `status` | Render the live runtime's `status.json` | Yes (needs a live game) |
+| `reload-history` | Render recorded reloads for one mod | Yes |
 | `help` | Show help | No |
 
 ## version
@@ -29,11 +32,10 @@ Short form used below: `"C:\Games\MyGame"` means your game folder.
 ```bat
 nami version
 ```
-
 Expected output:
 
 ```text
-Nami 1.0.1 (mod loader for Unity games)
+Nami 1.0.2 (mod loader for Unity games)
 ```
 
 Your number will differ. It comes from the CLI assembly version (`src/Nami.Cli/Program.cs`, `Version()`).
@@ -66,13 +68,13 @@ next steps:
 ### install --from (player flow)
 
 ```bat
-nami install "C:\Games\MyGame" --from nami-1.0.1.zip
+nami install "C:\Games\MyGame" --from nami-1.0.2.zip
 ```
 
 Or from a web address:
 
 ```bat
-nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.1.zip
+nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.2.zip
 ```
 
 Steps:
@@ -85,7 +87,7 @@ Steps:
 Expected output:
 
 ```text
-installed Nami 1.0.1 from nami-1.0.1.zip
+installed Nami 1.0.2 from nami-1.0.2.zip
 staged Nami root: C:\Games\MyGame\nami
 ```
 
@@ -142,17 +144,17 @@ nami pack my-pack.zip --artifacts C:\path\to\artifacts
 
 Steps:
 
-1. Nami collects managed files + `native/nami_boot.exe` + `native/nami_loader.dll` + the bundled .NET runtime.
+1. Nami collects managed files + `native/nami_boot.exe` + `native/nami_loader.dll` + the bundled .NET runtime + `InstallNami.exe` (the double-click setup wizard, at the zip root).
 2. Nami hashes every file (SHA-256) into `manifest.json`.
-3. Nami writes one zip.
+3. Nami writes one zip (`nami-<ver>.zip`, about 150 MB, flat layout: no `nami/` folder inside).
 
 Expected output:
 
 ```text
-packed Nami 1.0.1 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.1.zip
+packed Nami 1.0.2 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.2.zip
   1234 files, 45.6 MB - self-contained installer artifact
 next steps:
-  nami install "<game>" --from C:\repo\nami-1.0.1.zip
+  nami install "<game>" --from C:\repo\nami-1.0.2.zip
   (or host the zip and point players at: nami install "<game>" --from <url>)
 ```
 
@@ -516,6 +518,96 @@ installed 'My Mod' 1.0.0 -> mods/com.example.mymod/
 
 No install prints `no Nami install found in '...' - run nami install "..." first`.
 
+## reload
+
+```bat
+nami reload com.example.mymod "C:\Games\MyGame"
+```
+
+```bat
+nami reload --all "C:\Games\MyGame"
+```
+
+```bat
+nami reload com.example.mymod --source C:\dev\MyMod.dll "C:\Games\MyGame"
+```
+
+Queues a live-reload request for the running game. The CLI only writes a file; the runtime picks it up at the next safe point between ticks. Nothing is reloaded by the CLI itself.
+
+Steps:
+
+1. Nami validates the id against installed mod manifests (the same scan `nami list` uses). Unknown id prints `nami reload: unknown mod '...'` to stderr and returns 1 — nothing is written, no bytes are staged.
+2. With `--source <dll>`, Nami copies the file over `mods/<basename>` first (plain overwrite). Missing source prints `nami reload: source not found: '...'` and returns 1.
+3. Nami writes `nami/reload-requests/<modId>.request` containing `{ "modId": "<id>", "sourceDll": "<basename>" }` (camelCase; `sourceDll` omitted without `--source`). `--all` writes one file per installed mod.
+4. The game's watcher enqueues the request; the runtime prepares a new generation, validates it, and publishes it. Watch `nami.log` and `nami status` for the result.
+
+Rules:
+
+1. `--source` with `--all` is rejected: `nami reload: --source cannot be combined with --all (stage per mod instead)`, exit 1, nothing written. One staged file cannot serve many mods.
+2. `--all` with no mods installed prints `nami reload: no mods installed`, exit 1.
+3. No arg (or both `<modId>` and `--all`) prints usage, exit 1.
+
+Expected output:
+
+```text
+reload queued for 'com.example.mymod' -> reload-requests/com.example.mymod.request
+```
+
+(`src/Nami.Cli/Commands/ReloadCommand.cs`. Runtime side: `src/Nami.Core/Chainloader.cs`, `ConsumeReloadRequests`.)
+
+## status
+
+```bat
+nami status "C:\Games\MyGame"
+```
+
+```bat
+nami status --json "C:\Games\MyGame"
+```
+
+Renders the live runtime's `nami/status.json` (read-only; the game writes it on lifecycle transitions only, never per-frame). Needs a game running with Nami. No `status.json` means no live runtime: prints `no live runtime` to stderr, exit 1.
+
+Default output is a table, one row per loaded mod:
+
+```text
+runtime version 12 updated 2026-09-10T12:00:00.0000000+00:00
+ID                                       GEN   LIFETIME     HEALTH     EXEC  TASKS  TIMERS  SUBS  BIND  RELOADS  LAST
+com.example.mymod                         2     Running      healthy    0     0      1       0     3     1        ok 21ms 2026-09-10T...
+retiring: com.example.mymod#1 Quiescing blockers: []
+```
+
+| Column | Meaning |
+|---|---|
+| `GEN` | Current generation number (`gen 1 -> gen 2` in the log) |
+| `LIFETIME` | Generation state (`Running`, `Retiring`, `Quiescing`, `Quarantined`, ...) |
+| `HEALTH` | `healthy` or `quarantined` |
+| `EXEC` | Ordinary executions currently inside the mod (leases) |
+| `TASKS` / `TIMERS` / `SUBS` | Tracked tasks, owned disposables (timers included), event subscriptions |
+| `BIND` | Wave hook bindings owned by the generation |
+| `RELOADS` | Total reloads of this mod; `LAST` is the last reload result |
+| `retiring:` rows | Old generations draining: id, generation, state, blockers (e.g. `2 active execution(s)`) |
+
+`--json` prints the file raw (same camelCase schema the runtime wrote: `{ version, updatedAt, mods: [{ id, current, lifetime, health, activeExecutions, tasks, timers, subscriptions, waveBindings, reloadCount, lastReload: { success, durationMs, at }, alc }], retiring: [{ modId, generation, lifetime, blockers }] }`).
+
+(`src/Nami.Cli/Commands/StatusCommand.cs`. Writer: `src/Nami.Core/Chainloader.Status.cs`, `WriteStatus` — best-effort, a failed write never fails a reload.)
+
+## reload-history
+
+```bat
+nami reload-history com.example.mymod "C:\Games\MyGame"
+```
+
+Renders the `nami/reload-history.json` ring (last 50 entries: `{ modId, from, to, success, error, durationMs, at }`), filtered to one mod id. Read-only.
+
+Expected output:
+
+```text
+2026-09-10T12:00:00.0000000+00:00 com.example.mymod 1->2 ok 21ms
+2026-09-10T11:00:00.0000000+00:00 com.example.mymod 0->1 FAIL 5ms <error text>
+```
+
+No history file prints `no reload history`, exit 1. A mod with no entries prints `no reload history for '<id>'`, exit 0. (`src/Nami.Cli/Commands/ReloadHistoryCommand.cs`.)
+
 ## help
 
 ```bat
@@ -538,4 +630,7 @@ Also `nami --help` and `nami -h`. Prints the command list (same table as the top
 - Shortcuts: `src/Nami.Cli/ShortcutGenerator.cs`
 - `inex`: `src/Nami.Cli/Commands/InexCommand.cs`, boot side in `native/loader/inex_bootstrap.cpp`
 - `nmod`: `src/Nami.Cli/Commands/NmodCommand.cs`, `src/Nami.Core/Plugins/NamiPackage.cs`
+- `reload`: `src/Nami.Cli/Commands/ReloadCommand.cs`
+- `status`: `src/Nami.Cli/Commands/StatusCommand.cs`, writer `src/Nami.Core/Chainloader.Status.cs`
+- `reload-history`: `src/Nami.Cli/Commands/ReloadHistoryCommand.cs`
 - `interop` reader: `src/Nami.Interop/Il2CppMetadata.cs`

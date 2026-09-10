@@ -303,32 +303,48 @@ Turn summaries off but keep per-mod readings working in code: UNVERIFIED whether
 | `hotReload.autoWatch` | `true` | Watch `nami/mods/*.dll` automatically at boot |
 | `hotReload.debounceMs` | `500` | Quiet window in ms. One build produces one reload, not many |
 
-How it works, step by step:
+How it works, step by step (generation model):
 
 1. You rebuild your mod DLL straight into `nami/mods` (or copy the new DLL over the old one).
 2. Nami notices the file changed.
 3. Nami waits `debounceMs` milliseconds of quiet so a burst of build writes collapses into one reload.
-4. Nami runs `OnUnload`, releases the old load context, loads the fresh DLL as a new generation, and runs `OnLoad`.
-5. Dropping a brand new DLL loads it. Deleting a DLL unloads it.
-6. Mods that depend on the changed mod reload too, in dependency order.
+4. The candidate builds privately: new generation number, fresh load context, deps resolved, assemblies loaded, instance created, `OnLoad` runs, state migrated (see below), hook bindings prepared, `OnValidate()` gates it. The live mod keeps serving players the whole time.
+5. Only when every step passes, one atomic snapshot publish swaps all readers to the new generation at once. Then the old generation retires: it drains in-flight executions, `OnUnload` runs exactly once (never while a callback is inside), owned resources clean up, and the load context unloads best-effort.
+6. A failed candidate never touches the live mod: the last-known-good generation keeps serving, the failure goes to the log plus `status.json` / `reload-history.json`, and the candidate's id lands in the `Failed` list for that pass.
+7. Dropping a brand new DLL loads it. Deleting a DLL unloads it.
+8. Mods that depend on the changed mod reload with it: the whole dependent subgraph prepares, validates, and publishes in one transaction (startup order for init, reverse order for retire). A reload of D alone touches only D.
+
+State across a reload: mods carry JSON state through `Context.State` (host-owned, per mod id); the candidate migrates it via `MigrateState(fromVersion, json)` against a read-only snapshot, and it commits only together with the generation. Migration failure keeps the current generation. Plain fields still reset (new instance). See [[First-Mod]] step 5.
+
+Quarantine is per (mod, generation): a crashing new generation quarantines itself (stops new work, no auto-reactivation of the retired one). Recovery is a new validated reload via the watcher or `nami reload`. Threshold and switch are the `quarantineEnabled` / `quarantineThreshold` keys above.
 
 Watch rules (important):
 
-1. Only top-level `nami/mods/*.dll` files are watched.
-2. Subdirectories are NOT watched (`IncludeSubdirectories = false`). DLLs installed by `.nmod` packages into `mods/<id>/` are discovered at boot but changes there do not auto-reload. Touch them by rebuilding a top-level DLL, calling `Context.RequestReload()`, or restarting.
-3. Backup and temp files starting with `~$` or `.` are ignored.
+1. All `nami/mods/**/*.dll` files are watched, including subdirectories (`IncludeSubdirectories = true`). DLLs installed by `.nmod` packages into `mods/<id>/` auto-reload like top-level DLLs.
+2. Discovery scans all directories at boot; the watcher keeps them live after boot.
+3. Backup and temp files starting with `~$` or `.`, plus `*.tmp` / `*.lock` / `.~*`, are ignored. A file must look stable across two debounce windows (size + mtime) before it counts; locked files retry with backoff.
 4. If `enabled` is `false`, or `autoWatch` is `false`, the watcher never starts. Set both to `false` to pin a session to its mods until restart.
+5. `nami/reload-requests/*.request` files (`{ "modId", "sourceDll?" }`, written by `nami reload`) are a second input: same enqueue path, same validation, same generation swap.
+
+Files the runtime writes (operator view):
+
+| File | When | Shape |
+|---|---|---|
+| `nami/status.json` | On lifecycle transitions only (commit, retire, quarantine, reclamation, shutdown) — never per-frame; writes are best-effort and never fail a reload | `{ version, updatedAt, mods: [{ id, current, lifetime, health, activeExecutions, tasks, timers, subscriptions, waveBindings, reloadCount, lastReload: { success, durationMs, at }, alc }], retiring: [{ modId, generation, lifetime, blockers }] }`, camelCase |
+| `nami/reload-history.json` | Every reload attempt, last 50 entries | `[{ modId, from, to, success, error, durationMs, at }]` |
+
+Read them with `nami status [--json]` and `nami reload-history <mod>` (see [[CLI-Reference]]). A `retiring` entry with `blockers: ["2 active execution(s)"]` means the old generation is still draining — normal during play, not an error.
 
 What you see in `nami.log`:
 
 ```
 Hot reload watching <mods dir> (debounce 500 ms)
 Hot reload: <ids>
-Unloaded '...' (gen N)
+Unloaded '...' (gen N); reclamation observed best-effort (see status).
 Reloaded '...' gen N -> gen M
 ```
 
-Source: `src/Nami.Core/Chainloader.cs` (`StartHotReload`, `OnModsFileEvent`, `DebouncedScan`), `src/Nami.Core/Configuration/NamiConfig.cs` (defaults `true`, `true`, `500`).
+Source: `src/Nami.Core/Chainloader.cs` (`StartHotReload`, `OnModsFileEvent`, `DebouncedScan`, coordinator + `ConsumeReloadRequests`), `src/Nami.Core/Chainloader.Status.cs` (`WriteStatus`, `RecordHistory`), `src/Nami.Core/Configuration/NamiConfig.cs` (defaults `true`, `true`, `500`).
 
 Example:
 
@@ -344,7 +360,7 @@ Steps to test it:
 2. Rebuild your mod into `nami/mods`.
 3. Watch `nami.log`.
 
-Expected output: the `Hot reload:` line, then `Unloaded` and `Reloaded` lines. Your mod state resets (fresh load).
+Expected output: the `Hot reload:` line, then `Unloaded` and `Reloaded ... gen N -> gen M` lines. Plain fields reset (new instance); `Context.State` JSON migrates via `MigrateState`.
 
 ## 10. `pluginConfig`: per-mod settings
 
@@ -591,7 +607,7 @@ Steps: fix `gameExe` and `steamAppId` to your values, save, restart. Expected ou
 
 ## 14. What is UNVERIFIED
 
-1. UNVERIFIED: whether unknown extra keys in `nami.json` survive a `Save` roundtrip. The code comment in `NamiConfig.cs` says they are preserved, but no extension-data property was found in the visible properties. Do not rely on it.
+1. VERIFIED: unknown extra keys in `nami.json` are dropped on `Save`. `NamiConfig` has no `JsonExtensionData` member (see the class docstring in `src/Nami.Core/Configuration/NamiConfig.cs`). Do not store custom data in `nami.json` — use your mod's own file or `pluginConfig`.
 2. UNVERIFIED: whether `Context.Profiler` still records per-tick timings when `profiler.enabled` is `false`. The chainloader skips timing, so assume it does not.
 3. UNVERIFIED: whether `pluginConfig` mod-id keys match case-sensitively. Use the exact mod id.
 4. UNVERIFIED: exact profiler summary line format beyond `ticks/last/avg/p95/max` plus generation. Check your own `nami.log` for the current wording.

@@ -143,16 +143,17 @@ The chainloader (source: `src/Nami.Core/Chainloader.cs`) drives every mod throug
 | Order | Call | When | What you do there |
 |---|---|---|---|
 | 1 | `Attach(context)` | Right after construction. Internal, not yours. | Nothing. This is when `Context` becomes valid. |
-| 2 | `OnLoad()` | Once, after dependencies load. | Setup: read config, log a hello line. |
-| 3 | `OnUpdate()` | Every tick while state is Active. Typically ~16 ms apart (host driven). | Small per-tick work. Return fast. |
-| 4 | `OnUnload()` | Once on unload: game exit, hot reload, delete, or quarantine. | Cleanup. Runs even when quarantine fires. |
+| 2 | `OnLoad()` | Once per generation, after dependencies load. | Setup: read config, restore `Context.State`, log a hello line. |
+| 3 | `OnUpdate()` | Every tick while the generation is `Running`. Typically ~16 ms apart (host driven). | Small per-tick work. Return fast. |
+| 4 | `OnUnload()` | Exactly once per retired generation, after in-flight executions drain — never while a callback is inside your mod. Triggers: game exit, hot reload, delete, quarantine. | Cleanup of anything you did not hand to `Context`. Runs even when quarantine fires. |
 
 Rules that bite juniors:
 
-1. `OnLoad` throwing does not crash the game. Your mod is marked Faulted and disabled. The error goes to the log.
-2. `OnUpdate` throwing does not crash the game either. The miss is counted. After 5 consecutive throws (default `quarantineThreshold`, source: `src/Nami.Core/Configuration/NamiConfig.cs`), Nami quarantines your mod: it calls `OnUnload` and unloads it. The game keeps running.
-3. `OnUnload` throwing is swallowed with a warning. Keep it simple.
-4. A new hot-reload generation means a brand new instance. All fields reset. There is no way to keep old state unless you save it to disk yourself.
+1. `OnLoad` throwing does not crash the game. That generation is marked `Failed` and never serves; at boot a failed record is kept for diagnostics, on reload the previous generation keeps serving. The error goes to the log.
+2. `OnUpdate` throwing does not crash the game either. The miss is counted. After 5 consecutive throws (default `quarantineThreshold`, source: `src/Nami.Core/Configuration/NamiConfig.cs`), Nami quarantines that generation: new executions stop, `OnUnload` runs after the drain, the game keeps running. Quarantine never reactivates the previous generation — recovery is a new validated reload.
+3. Keep `OnUnload` simple. It runs on the teardown path where scheduling new work (`Track`, `OnCleanup`, `Subscribe`, `RequestReload`) is rejected.
+4. A new hot-reload generation means a brand new instance. Plain fields reset. To carry state across reloads, use `Context.State` (host-owned JSON per mod id) plus `MigrateState(fromVersion, json)` for schema bumps — the candidate migrates against a read-only snapshot and it commits only with the generation. Returning `false` from `OnValidate()` rejects the candidate before anything publishes.
+5. Own your resources: hand disposables to `Context.Own(...)`, background work to `Context.Track(task)` (combine the body with `Context.Lifetime` so retirement can cooperatively stop it), cleanup callbacks to `Context.OnCleanup(...)`, event wiring to `Context.Subscribe(add, remove, handler)`. Retirement disposes in order with a budget and reports survivors in `status.json`. A bare `new Timer()` you never hand over is untracked — Nami reports retention symptoms but guarantees nothing for it.
 
 ## Step 6: Declare dependencies (only if you need them)
 
@@ -208,17 +209,17 @@ There are two loops. Use loop A first. Loop B teaches what A does for you.
    dotnet build C:\MyMods\MyFirstMod\MyFirstMod.csproj -c Release
    ```
    Expected output: `Build succeeded.` plus the output path, normally `bin/Release/net10.0/`.
-2. Copy `MyFirstMod.dll` (and any of your own dependency DLLs, but never `Nami.*.dll`) into the top level of the mods folder:
-   - Correct: `<game>/nami/mods/MyFirstMod.dll`
-   - Wrong: `<game>/nami/mods/MyFirstMod/MyFirstMod.dll` (subfolders are discovered but NOT watched for hot reload, so edits there do not auto reload; source: `src/Nami.Core/Chainloader.cs` watcher uses `IncludeSubdirectories = false`, discovery scans all directories)
-3. Launch the game with Nami (see [[Installation]] step 5).
+2. Copy `MyFirstMod.dll` (and any of your own dependency DLLs, but never `Nami.*.dll`) into the mods folder:
+   - Simplest: `<game>/nami/mods/MyFirstMod.dll`
+   - Also fine: `<game>/nami/mods/MyFirstMod/MyFirstMod.dll` (subfolders are discovered at boot AND watched for hot reload; source: `src/Nami.Core/Chainloader.cs` watcher uses `IncludeSubdirectories = true`)
+3. Launch the game with Nami (see [[Installation]] Path B step 5, or Path A for the wizard).
 4. Expected output: same `Loaded ...` and `tick ...` lines as loop A.
 
 ### Where files land
 
 | Path | What lives there |
 |---|---|
-| `<game>/nami/mods/*.dll` | Your mod DLLs. Top level only for hot reload watching. This is the only folder you write to as a modder. |
+| `<game>/nami/mods/**/*.dll` | Your mod DLLs, top level or subfolders — all watched. This is the only folder you write to as a modder. |
 | `<game>/nami/nami.log` | Chainloader lines (`Loaded`, `Unloaded`, `Hot reload:`, `Reloaded ... gen N -> gen M`, `Removed: ...`) plus your `Context.Log` lines. |
 | `<game>/nami/nami.json` | Nami settings. You do not need to edit it for this page. See [[Configuration]]. |
 
@@ -237,17 +238,18 @@ Hot reload defaults (source: `src/Nami.Core/Configuration/NamiConfig.cs`): `hotR
 5. Expected output in `nami.log`:
    - `Hot reload: com.example.myfirstmod`
    - `Unloaded 'com.example.myfirstmod' (gen 1)` (your old generation's `OnUnload` ran)
-   - `Reloaded 'com.example.myfirstmod' gen 1 -> gen 2` (your new generation's `OnLoad` ran, `_ticks` reset to 0)
+   - `Reloaded 'com.example.myfirstmod' gen 1 -> gen 2` (your new generation's `OnLoad` ran, `_ticks` reset to 0; plain fields reset, `Context.State` JSON migrates)
 
-Rules (source: `src/Nami.Core/Chainloader.cs` `ReloadCore`):
+Rules (source: `src/Nami.Core/Chainloader.cs` reload coordinator; status writer `src/Nami.Core/Chainloader.Status.cs`):
 
 | Action | Result |
 |---|---|
-| Rebuild or overwrite a top-level DLL | That mod reloads into a new generation. `OnUnload` runs, the old load context is released, the new assembly loads fresh. |
+| Rebuild or overwrite a watched DLL | The candidate prepares privately while the old generation keeps serving. If it validates, one atomic publish swaps readers, the old generation drains, `OnUnload` runs once, and the load context unloads best-effort. If it fails, the old generation keeps serving and the failure lands in the log + `status.json` + `reload-history.json`. |
 | Drop a brand new DLL into `nami/mods` | It is discovered and loaded. Look for `Discovered new plugin ...`. |
 | Delete a DLL | The mod unloads. Look for `Removed: ...`. |
-| Rebuild a mod others depend on | The mod plus every transitive dependent reloads in dependency order. |
-| Build twice in under 500 ms | The two writes collapse into one reload. |
+| Rebuild a mod others depend on | The mod plus every transitive dependent prepares, validates, and publishes in one transaction (init in dependency order, retire in reverse). A reload of D alone touches only D. |
+| Build twice in under 500 ms | The two writes collapse into one reload. Rapid sequences supersede: the newest valid candidate wins (`superseded` in the log). |
+| Reload from another machine / script | `nami reload <id> [--source <dll>]` writes `reload-requests/<id>.request`; the game picks it up the same way. `nami status` and `nami reload-history <id>` show the result. See [[CLI-Reference]]. |
 
 A mod can ask for its own reload from code:
 
