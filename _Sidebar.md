@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Installation]]
+- [[Demo-Mods]]
 - [[First-Mod]]
 - [[Tide-Guide]]
 - [[Wave-Guide]]

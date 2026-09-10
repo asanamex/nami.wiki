@@ -15,6 +15,7 @@
 | Page | Who it is for | What you get |
 |---|---|---|
 | [[Installation]] | Everyone, first | Nami installed and booting with your game, step by step |
+| [[Demo-Mods]] | Anyone who wants working examples | Four tiny prebuilt mods to try in-game, no coding |
 | [[First-Mod]] | Future mod authors | Your first tiny working mod, built and running in-game |
 | [[Tide-Guide]] | Mod authors | How to read and change game state (the Tide bridge) |
 | [[Wave-Guide]] | Mod authors | How to patch game methods (the Wave engine) |
@@ -28,7 +29,7 @@
 
 1. Do [[Installation]] now. It takes a few minutes and needs no coding.
 2. Then play your game once with Nami to prove it works with zero mods.
-3. Then pick your path: play with mods from their authors, or write your own starting at [[First-Mod]].
+3. Then pick your path: try the [[Demo-Mods]], play with mods from their authors, or write your own starting at [[First-Mod]].
 
 ## Status and license (one line each)
 
