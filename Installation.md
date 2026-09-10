@@ -10,7 +10,7 @@ How Nami stays safe: it creates exactly one new folder, `<game>/nami/`, and neve
 |---|---|---|
 | Windows 10/11 x64 | Only supported platform | Settings: System: About |
 | A Unity game (Mono or IL2CPP) | Any Unity game on Windows x64 | See step 0 below |
-| `nami-1.0.0.zip` | About 38 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
+| `nami-1.0.1.zip` | About 150 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
 | Backup of the game | A copy of the game folder, or ability to re-download | Second copy exists, or Steam/GOG verify available |
 | No Doorstop proxy in the game folder | `winhttp.dll` or `doorstop_config.ini` with `enabled=true` conflicts with Nami | Game folder has neither file |
 
@@ -38,7 +38,7 @@ Expected result: two copies of the game exist, or you confirmed you can re-downl
 
 ### Step 2. Unzip into place
 
-1. Open `nami-1.0.0.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes) — there is no `nami/` folder in the zip itself.
+1. Open `nami-1.0.1.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes) — there is no `nami/` folder in the zip itself.
 2. Create a `nami/` folder directly inside the game folder, next to the game exe, extract the zip into it, then create an empty `mods/` folder inside:
 
 ```
@@ -192,7 +192,7 @@ Full command list with flags: [[CLI-Reference]].
 
 ## Upgrading Nami
 
-1. Download the new `nami-1.0.0.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
+1. Download the new `nami-1.0.1.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
 2. Re-extract it over `<game>/nami/`, letting files overwrite.
 3. Your mods, config, logs, and markers survive. Framework files refresh.
 4. Boot once and check the log head for the new version line.

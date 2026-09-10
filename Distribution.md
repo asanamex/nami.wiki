@@ -116,16 +116,16 @@ UNVERIFIED: the exact native build command for your machine. `docs/modding.md` s
 Step 2, pack:
 
 ```bat
-nami pack nami-1.0.0.zip
+nami pack nami-1.0.1.zip
 ```
 
 Expected output:
 
 ```text
-packed Nami 1.0.0 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.0.zip
+packed Nami 1.0.1 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.1.zip
   1234 files, 45.6 MB - self-contained installer artifact
 next steps:
-  nami install "<game>" --from C:\repo\nami-1.0.0.zip
+  nami install "<game>" --from C:\repo\nami-1.0.1.zip
   (or host the zip and point players at: nami install "<game>" --from <url>)
 ```
 
@@ -145,7 +145,7 @@ Step 3, host the zip anywhere (releases page, file host). Note the URL.
 ### Player flow
 
 ```bat
-nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.0.zip
+nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.1.zip
 ```
 
 Steps:

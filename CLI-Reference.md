@@ -33,7 +33,7 @@ nami version
 Expected output:
 
 ```text
-Nami 1.0.0 (mod loader for Unity games)
+Nami 1.0.1 (mod loader for Unity games)
 ```
 
 Your number will differ. It comes from the CLI assembly version (`src/Nami.Cli/Program.cs`, `Version()`).
@@ -66,13 +66,13 @@ next steps:
 ### install --from (player flow)
 
 ```bat
-nami install "C:\Games\MyGame" --from nami-1.0.0.zip
+nami install "C:\Games\MyGame" --from nami-1.0.1.zip
 ```
 
 Or from a web address:
 
 ```bat
-nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.0.zip
+nami install "C:\Games\MyGame" --from https://example.com/nami-1.0.1.zip
 ```
 
 Steps:
@@ -85,7 +85,7 @@ Steps:
 Expected output:
 
 ```text
-installed Nami 1.0.0 from nami-1.0.0.zip
+installed Nami 1.0.1 from nami-1.0.1.zip
 staged Nami root: C:\Games\MyGame\nami
 ```
 
@@ -149,10 +149,10 @@ Steps:
 Expected output:
 
 ```text
-packed Nami 1.0.0 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.0.zip
+packed Nami 1.0.1 (bundled .NET 10.0.0) -> C:\repo\nami-1.0.1.zip
   1234 files, 45.6 MB - self-contained installer artifact
 next steps:
-  nami install "<game>" --from C:\repo\nami-1.0.0.zip
+  nami install "<game>" --from C:\repo\nami-1.0.1.zip
   (or host the zip and point players at: nami install "<game>" --from <url>)
 ```
 
