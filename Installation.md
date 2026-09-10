@@ -38,20 +38,21 @@ Expected result: two copies of the game exist, or you confirmed you can re-downl
 
 ### Step 2. Unzip into place
 
-1. Open `nami-1.0.0.zip`. Inside is a single `nami/` folder layout.
-2. Copy that `nami/` folder so it sits directly inside the game folder, next to the game exe:
+1. Open `nami-1.0.0.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes) — there is no `nami/` folder in the zip itself.
+2. Create a `nami/` folder directly inside the game folder, next to the game exe, extract the zip into it, then create an empty `mods/` folder inside:
 
 ```
 YourGame/
   YourGame.exe
   YourGame_Data/
-  nami/                  <-- goes here
+  nami/                  <-- create this, extract the zip into it
     Nami.Runtime.dll
     Nami.Core.dll
     native/nami_boot.exe
     native/nami_loader.dll
     dotnet/              <-- bundled .NET, you do nothing with it
-    mods/                <-- empty for now
+    manifest.json        <-- hash manifest, leave it alone
+    mods/                <-- create empty
 ```
 
 Expected result: `<game>/nami/mods/` exists and is empty. Nothing else in the game folder changed.
