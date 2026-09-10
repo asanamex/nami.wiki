@@ -1,17 +1,43 @@
-# Nami Wiki
+# Nami Wiki: start here (60 seconds)
 
-**Nami** is a Unity mod loader (Mono and IL2CPP, Windows x64): it hosts a modern
-.NET 10 runtime inside the game process and loads each mod in isolation.
+**What Nami is, in 3 lines:**
 
-Start here:
+1. Nami is a mod loader for Unity games on Windows 10/11 x64.
+2. It starts your game in a special way, then hosts a modern .NET 10 runtime inside the game process.
+3. Your mods run on that runtime, each in isolation: one crashing mod disables itself, the game keeps playing.
 
-- [[Installation]] - release zip to running game in 7 steps, no build tools
-- [[FAQ]] - bans, antivirus, updates, uninstall
-- [README](https://github.com/asanamex/nami) - project intro and status
-- [Tutorial](https://github.com/asanamex/nami/blob/master/TUTORIAL.md) - full install and run guide
-- [Modding guide](https://github.com/asanamex/nami/blob/master/docs/modding.md) - writing mods, Tide, config, CLI
-- [Architecture](https://github.com/asanamex/nami/blob/master/docs/architecture.md) - loader, hosting, bridges
-- [Tide](https://github.com/asanamex/nami/blob/master/docs/tide.md) - the game bridge
-- [Wave](https://github.com/asanamex/nami/blob/master/docs/wave.md) - the patching engine
+**Key facts:** Nami works with Unity Mono and IL2CPP games. It never changes your game files: everything it needs lives in one new `<game>/nami/` folder. Deleting that folder uninstalls Nami completely.
 
-Status: beta. License: [NAMI LICENSE](https://github.com/asanamex/nami/blob/master/LICENSE.md) (proprietary, source-available). Paid use needs permission: [COMMERCIAL](https://github.com/asanamex/nami/blob/master/COMMERCIAL.md).
+## Read the pages in this order
+
+| Page | Who it is for | What you get |
+|---|---|---|
+| [[Installation]] | Everyone, first | Nami installed and booting with your game, step by step |
+| [[First-Mod]] | Future mod authors | Your first tiny working mod, built and running in-game |
+| [[Tide-Guide]] | Mod authors | How to read and change game state (the Tide bridge) |
+| [[Wave-Guide]] | Mod authors | How to patch game methods (the Wave engine) |
+| [[Configuration]] | Mod authors and players | Settings files, per-mod config, hot reload |
+| [[CLI-Reference]] | Anyone using the `nami` command | Every command with examples |
+| [[Distribution]] | Mod authors ready to share | How to package and share your mod |
+| [[Troubleshooting]] | Anyone stuck | Symptom table: cause and fix for each common failure |
+| [[FAQ]] | Everyone | Bans, antivirus, updates, uninstall, platform support |
+
+## Your first 3 steps
+
+1. Do [[Installation]] now. It takes a few minutes and needs no coding.
+2. Then play your game once with Nami to prove it works with zero mods.
+3. Then pick your path: play with mods from their authors, or write your own starting at [[First-Mod]].
+
+## Status and license (one line each)
+
+- Status: beta. Expect rough edges and report them: [issues](https://github.com/asanamex/nami/issues).
+- License: source-available, free for personal and noncommercial use, paid use needs permission: [LICENSE](https://github.com/asanamex/nami/blob/master/LICENSE.md) and [COMMERCIAL](https://github.com/asanamex/nami/blob/master/COMMERCIAL.md).
+
+## Project links
+
+- [Main repo](https://github.com/asanamex/nami): code, releases, issue tracker.
+- [Full install tutorial](https://github.com/asanamex/nami/blob/master/TUTORIAL.md): the long version of [[Installation]] with FAQ.
+- [Modding guide](https://github.com/asanamex/nami/blob/master/docs/modding.md): writing mods, Tide, config, CLI.
+- [Architecture](https://github.com/asanamex/nami/blob/master/docs/architecture.md): how the loader, runtime host, and bridges fit together.
+- [Tide reference](https://github.com/asanamex/nami/blob/master/docs/tide.md): the game bridge in full detail.
+- [Wave reference](https://github.com/asanamex/nami/blob/master/docs/wave.md): the patching engine in full detail.
