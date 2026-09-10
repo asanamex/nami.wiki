@@ -33,8 +33,7 @@ Expected output: after restart, `nami/nami.log` starts with the line `Nami manag
 | `enabledPlugins` | string array | `[]` (empty) | Only these mods load. Empty means all mods load |
 | `enableMonoBridge` | bool | `false` | Enables Tide, the bridge that lets mods call the game |
 | `gameExe` | string or null | `null` (unset) | Which game exe `nami launch` runs. Unset means auto-detect |
-| `steamAppId` | string or null | `null` (unset) | Steam app id used by `nami launch steam` for the relay |
-| `steamRelaySkipInjection` | bool | `false` | When true, `nami launch steam` runs the game without Nami, then relays to Steam |
+| `steamAppId` | string or null | `null` (unset) | Steam app id `nami launch steam` needs for Steam context (synced to `steam_appid.txt`) |
 | `profiler.enabled` | bool | `true` | Times every `OnUpdate` per mod and logs summaries |
 | `profiler.summaryIntervalSeconds` | number | `30.0` | Seconds between profiler summary lines in the log |
 | `hotReload.enabled` | bool | `true` | Master switch for live mod reload |
@@ -219,25 +218,23 @@ Expected output: the OK line. Your mod can now use `Tide.UnityLog` and `GameClas
 
 Note: the flag is off by default because the Mono path patches a live game export. See `docs/modding.md` section on `enableMonoBridge` for background.
 
-## 7. `gameExe`, `steamAppId`, `steamRelaySkipInjection`: which game runs
+## 7. `gameExe`, `steamAppId`: which game runs
 
-These three keys are written by `nami launch set`. You can also edit them by hand.
+These two keys are written by `nami launch set`. You can also edit them by hand.
 
 | Key | Default | Effect |
 |---|---|---|
 | `gameExe` | `null` (unset) | Path to the game exe. Unset means auto-detect the largest exe in the game folder |
-| `steamAppId` | `null` (unset) | Steam app id number as a string. Used only by `nami launch steam` |
-| `steamRelaySkipInjection` | `false` | Changes what `nami launch steam` does (see table below) |
+| `steamAppId` | `null` (unset) | Steam app id number as a string. Needed by `nami launch steam` for Steam context |
 
 ### How `nami launch steam` behaves
 
-| `steamAppId` | `steamRelaySkipInjection` | What happens |
-|---|---|---|
-| unset | any | Prints a note about the missing app id. Runs a normal Nami-injected launch. No Steam relay |
-| set | `false` | Runs the game with Nami injected. After the game exits, opens `steam://rungameid/<appid>` for a clean unmodded Steam session |
-| set | `true` | Runs the game directly WITHOUT Nami. After the game exits, opens `steam://rungameid/<appid>` for a clean Steam session. Use this for online or anti-cheat games |
+1. Ensures the Steam client is running (boots it via `steam://` and waits if needed).
+2. Resolves the app id: `steamAppId` first, then an existing `steam_appid.txt` next to the game. No id anywhere means a hard error, not a fallback.
+3. Syncs the id to `steam_appid.txt` (writes only when missing or different).
+4. Launches with Nami injected. The game runs with full Steam context (in-game status, overlay). Nothing happens after exit.
 
-Source: `src/Nami.Cli/Commands/LaunchCommand.cs` (`Run`, `SteamRelay`, `ResolveGameExe`).
+Source: `src/Nami.Cli/Commands/LaunchCommand.cs` (`Run`, `EnsureSteamAppContext`, `ResolveGameExe`).
 
 ### Game exe resolution order
 
@@ -252,17 +249,7 @@ Pin the exe and the Steam id by hand:
 ```json
 {
   "gameExe": "C:/Games/MyGame/MyGame.exe",
-  "steamAppId": "1234560",
-  "steamRelaySkipInjection": false
-}
-```
-
-Play online without mods touching the session:
-
-```json
-{
-  "steamAppId": "1234560",
-  "steamRelaySkipInjection": true
+  "steamAppId": "1234560"
 }
 ```
 
@@ -272,7 +259,7 @@ Steps to set them with the CLI (recommended):
 2. Open `nami.json`. Check `gameExe` and `steamAppId` are filled in.
 3. Run `nami launch steam`.
 
-Expected output: the game starts with Nami, and after you quit, a clean Steam session starts.
+Expected output: `steam context: app 1234560`, then the injected boot. Steam shows you in-game.
 
 ## 8. `profiler`: the built-in performance log
 
@@ -548,7 +535,6 @@ Use this when: you want a clean starting point.
   "enableMonoBridge": false,
   "gameExe": null,
   "steamAppId": null,
-  "steamRelaySkipInjection": false,
   "profiler": { "enabled": true, "summaryIntervalSeconds": 30.0 },
   "hotReload": { "enabled": true, "autoWatch": true, "debounceMs": 500 },
   "pluginConfig": null
@@ -570,7 +556,6 @@ Use this when: you are testing one mod and want a short log.
   "enableMonoBridge": true,
   "gameExe": null,
   "steamAppId": null,
-  "steamRelaySkipInjection": false,
   "profiler": { "enabled": true, "summaryIntervalSeconds": 60.0 },
   "hotReload": { "enabled": true, "autoWatch": true, "debounceMs": 500 },
   "pluginConfig": {
@@ -596,14 +581,13 @@ Use this when: you benchmark, record, or play online and want zero movement.
   "enableMonoBridge": false,
   "gameExe": "C:/Games/MyGame/MyGame.exe",
   "steamAppId": "1234560",
-  "steamRelaySkipInjection": true,
   "profiler": { "enabled": false, "summaryIntervalSeconds": 30.0 },
   "hotReload": { "enabled": false, "autoWatch": false, "debounceMs": 500 },
   "pluginConfig": null
 }
 ```
 
-Steps: fix `gameExe` and `steamAppId` to your values, save, restart. Expected output: pinned exe, no reload watcher line, no profiler summaries, Steam launch runs without injection then relays clean.
+Steps: fix `gameExe` and `steamAppId` to your values, save, restart. Expected output: pinned exe, no reload watcher line, no profiler summaries, Steam launch runs injected with Steam context.
 
 ## 14. What is UNVERIFIED
 

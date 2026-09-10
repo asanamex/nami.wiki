@@ -211,9 +211,8 @@ What each does:
 | Form | Behavior |
 |---|---|
 | `launch` or `launch offline` | Start the game with Nami injected. Wait for exit. |
-| `launch steam` with a Steam id set | Start injected. After exit, open `steam://rungameid/<id>` (clean session). |
-| `launch steam` with no Steam id | Print a note. Do a normal injected launch. |
-| `launch steam` with `steamRelaySkipInjection: true` | Start the game WITHOUT Nami. After exit, relay to Steam. For online or anti-cheat games. |
+| `launch steam` with a Steam id set | Ensure the Steam client runs, sync the id to `steam_appid.txt`, start injected with full Steam context (in-game status, overlay). Nothing after exit. |
+| `launch steam` with no Steam id | Fail with `nami: error: no Steam app id is set` — run `nami launch set --steam-id <appid>` first. |
 
 Expected output (offline):
 
@@ -222,16 +221,23 @@ launching 'C:\Games\MyGame\MyGame.exe' with Nami...
 ... (boot message from nami_boot)
 ```
 
-Expected output (steam, no id set):
+Expected output (steam, id set):
 
 ```text
-note: no steam app id is set - `nami launch steam` falls back to a normal
-      Nami-injected launch. Set one with `nami launch set --steam-id <appid>`
-      to get the Steam relay (clean unmodded session after the game exits).
-launching '...' with Nami...
+steam app id 123456 written to steam_appid.txt
+steam context: app 123456
+launching 'C:\Games\MyGame\MyGame.exe' with Nami...
+... (boot message from nami_boot)
 ```
 
-(`src/Nami.Cli/Commands/LaunchCommand.cs`, `Run`. Under the hood it runs `nami_boot.exe "<game.exe>" "<root>\native\nami_loader.dll"`; see `src/Nami.Cli/Launcher.cs`.)
+(`steam_appid.txt` is only written when missing or different; an existing matching file is left alone.)
+
+Expected output (steam, no id anywhere):
+
+```text
+nami: error: no Steam app id is set — run `nami launch set --steam-id <appid>` first.
+```
+(`src/Nami.Cli/Commands/LaunchCommand.cs`, `Run` + `EnsureSteamAppContext`. Under the hood it runs `nami_boot.exe "<game.exe>" "<root>\native\nami_loader.dll"`; see `src/Nami.Cli/Launcher.cs`.)
 
 ## Auto-detect rule and crash-handler caveat
 

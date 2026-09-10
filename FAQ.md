@@ -88,8 +88,8 @@ Assume no. See question 1.
 Steps:
 
 1. Prefer offline single player.
-2. For Steam titles that need online, `nami launch steam` relays to a clean Steam session after exit. Set the id first with `nami launch set --steam-id <appid>`.
-3. Some installs set `steamRelaySkipInjection` so the game runs without Nami, then relays. That is the safe lane for protected games.
+2. For Steam titles that need online, `nami launch steam` runs injected with full Steam context (in-game status, overlay). Set the id first with `nami launch set --steam-id <appid>`.
+3. For protected (anti-cheat) games, do not inject at all — launch clean from Steam. There is no uninjected relay lane; Nami never hides injection.
 
 Source: `src/Nami.Cli/Commands/LaunchCommand.cs`, `src/Nami.Core/Configuration/NamiConfig.cs`.
 
