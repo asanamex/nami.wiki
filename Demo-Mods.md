@@ -1,6 +1,6 @@
 # Demo Mods
 
-Four tiny working mods to try before writing your own. Sources: [nami-demo](https://github.com/asanamex/nami-demo). Compiled DLLs: [demo release v1.0.1](https://github.com/asanamex/nami-demo/releases/tag/v1.0.1) (`nami-demo-mods-1.0.1.zip`, 4 DLLs).
+Four tiny working mods to try before writing your own. Sources: [nami-demo](https://github.com/asanamex/nami-demo). Compiled DLLs: [demo release v1.0.2](https://github.com/asanamex/nami-demo/releases/tag/v1.0.2) (`nami-demo-mods-1.0.2.zip`, 4 DLLs).
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ Four tiny working mods to try before writing your own. Sources: [nami-demo](http
 nami run "SlowMo\SlowMo.csproj" "C:\Games\YourGame"
 ```
 
-**Option B — prebuilt DLLs:** download `nami-demo-mods-1.0.1.zip` from the [demo release](https://github.com/asanamex/nami-demo/releases/tag/v1.0.1) and drop the 4 DLLs into `<game>/nami/mods/`. Nothing else is needed (`Nami.Sdk.dll` already ships with every Nami install).
+**Option B — prebuilt DLLs:** download `nami-demo-mods-1.0.2.zip` from the [demo release](https://github.com/asanamex/nami-demo/releases/tag/v1.0.2) and drop the 4 DLLs into `<game>/nami/mods/`. Nothing else is needed (`Nami.Sdk.dll` already ships with every Nami install).
 
 Watch `<game>/nami/nami.log` while the game runs.
 
