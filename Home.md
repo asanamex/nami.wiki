@@ -10,6 +10,8 @@
 
 **New in 1.0.2:** the release zip holds a double-click `InstallNami.exe` wizard ([[Installation]] Path A); mods reload as isolated generations without restarting ([[Configuration]] section 9, [[FAQ]] 13); `nami reload`, `nami status`, and `nami reload-history` drive and inspect the live game ([[CLI-Reference]]).
 
+**New in 1.0.4:** the Tide bridge is on by default, so Tide mods work immediately after install; game calls made while it is off now fail cleanly instead of crashing ([[Configuration]] section 6).
+
 ## Read the pages in this order
 
 | Page | Who it is for | What you get |

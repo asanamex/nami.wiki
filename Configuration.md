@@ -31,7 +31,7 @@ Expected output: after restart, `nami/nami.log` starts with the line `Nami manag
 | `quarantineThreshold` | int | `5` | Consecutive `OnUpdate` throws before a mod is disabled |
 | `logLevel` | string | `"Info"` | Minimum log level for console and file sinks |
 | `enabledPlugins` | string array | `[]` (empty) | Only these mods load. Empty means all mods load |
-| `enableMonoBridge` | bool | `false` | Enables Tide, the bridge that lets mods call the game |
+| `enableMonoBridge` | bool | `true` | Enables Tide, the bridge that lets mods call the game |
 | `gameExe` | string or null | `null` (unset) | Which game exe `nami launch` runs. Unset means auto-detect |
 | `steamAppId` | string or null | `null` (unset) | Steam app id `nami launch steam` needs for Steam context (synced to `steam_appid.txt`) |
 | `profiler.enabled` | bool | `true` | Times every `OnUpdate` per mod and logs summaries |
@@ -175,12 +175,12 @@ Expected output: a much shorter log with only `Warn`, `Error`, and `Fatal` lines
 
 ## 6. `enableMonoBridge`: the Tide switch
 
-Default: `false` (off).
+Default: `true` (on) since 1.0.4 — Tide mods work out of the box.
 
 What it does:
 
-1. `false`: Nami never touches the game runtime. Mods can log and run logic, but cannot call game code.
-2. `true`: at boot, Nami runs the Tide self-test. Mods can then call into the game (Mono or IL2CPP, auto-detected). Every call runs on the game main thread.
+1. `true`: at boot, Nami runs the Tide self-test. Mods can then call into the game (Mono or IL2CPP, auto-detected). Every call runs on the game main thread.
+2. `false`: Nami never touches the game runtime. Mods can log and run logic, but any game call throws instead of running.
 
 What you see in `nami.log` when it is `true`:
 
@@ -197,26 +197,25 @@ Tide unavailable: nami_loader not loaded
 tide failed: <error text>
 ```
 
-Source: `src/Nami.Runtime/Boot.cs` (flag gates the self-test), `src/Nami.Core/Configuration/NamiConfig.cs` (default `false`).
+Source: `src/Nami.Runtime/Boot.cs` (flag gates the self-test), `src/Nami.Core/Configuration/NamiConfig.cs` (default `true`).
 
-Example:
+Example (opting out):
 
 ```json
 {
-  "enableMonoBridge": true
+  "enableMonoBridge": false
 }
 ```
 
-Steps to enable game calls:
+Steps to disable game calls:
 
-1. Set `"enableMonoBridge": true`.
+1. Set `"enableMonoBridge": false`.
 2. Save. Restart the game.
-3. Open `nami.log`. Find the `attaching Tide bridge...` line.
-4. Check the next line says `Tide bridge OK`.
+3. Open `nami.log`. Find the `Tide bridge disabled` line.
 
-Expected output: the OK line. Your mod can now use `Tide.UnityLog` and `GameClass`. Full call guide: `Tide-Guide.md`.
+Expected output: the disabled line. Tide mods will report `Tide available: False` and skip game calls.
 
-Note: the flag is off by default because the Mono path patches a live game export. See `docs/modding.md` section on `enableMonoBridge` for background.
+Note: the flag defaulted off before 1.0.4 because the Mono path patches a live game export; a refused prologue degrades to a logged no-op, so it is now on by default. See `docs/modding.md` section on `enableMonoBridge` for background.
 
 ## 7. `gameExe`, `steamAppId`: which game runs
 
@@ -548,7 +547,7 @@ Use this when: you want a clean starting point.
   "quarantineThreshold": 5,
   "logLevel": "Info",
   "enabledPlugins": [],
-  "enableMonoBridge": false,
+  "enableMonoBridge": true,
   "gameExe": null,
   "steamAppId": null,
   "profiler": { "enabled": true, "summaryIntervalSeconds": 30.0 },

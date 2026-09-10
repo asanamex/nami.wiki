@@ -1,12 +1,12 @@
 # Demo Mods
 
-Four tiny working mods to try before writing your own. Sources: [nami-demo](https://github.com/asanamex/nami-demo). Compiled DLLs: [demo release v1.0.0](https://github.com/asanamex/nami-demo/releases/tag/v1.0.0) (`nami-demo-mods-1.0.0.zip`, 4 DLLs).
+Four tiny working mods to try before writing your own. Sources: [nami-demo](https://github.com/asanamex/nami-demo). Compiled DLLs: [demo release v1.0.1](https://github.com/asanamex/nami-demo/releases/tag/v1.0.1) (`nami-demo-mods-1.0.1.zip`, 4 DLLs).
 
 ## Prerequisites
 
 - Windows 10/11 x64, a Unity game (Mono or IL2CPP).
-- Nami 1.0.2 installed: extract the `nami-1.0.2.zip` release file next to its `InstallNami.exe`, run `InstallNami.exe` inside the game folder (creates `<game>/nami/`).
-- For the Tide mods (SlowMo, FpsOverlay): `"enableMonoBridge": true` in `<game>/nami/nami.json`.
+- Nami 1.0.4 installed: extract the `nami-1.0.4.zip` release file next to its `InstallNami.exe`, run `InstallNami.exe` inside the game folder (creates `<game>/nami/`).
+- Tide mods (SlowMo, FpsOverlay) work out of the box: the bridge is on by default since Nami 1.0.4 (only needed `"enableMonoBridge": true` on older installs).
 - .NET SDK 10.0+ only if you build from source (option A below).
 
 ## Install (either option)
@@ -17,7 +17,7 @@ Four tiny working mods to try before writing your own. Sources: [nami-demo](http
 nami run "SlowMo\SlowMo.csproj" "C:\Games\YourGame"
 ```
 
-**Option B — prebuilt DLLs:** download `nami-demo-mods-1.0.0.zip` from the [demo release](https://github.com/asanamex/nami-demo/releases/tag/v1.0.0) and drop the 4 DLLs into `<game>/nami/mods/`. Nothing else is needed (`Nami.Sdk.dll` already ships with every Nami install).
+**Option B — prebuilt DLLs:** download `nami-demo-mods-1.0.1.zip` from the [demo release](https://github.com/asanamex/nami-demo/releases/tag/v1.0.1) and drop the 4 DLLs into `<game>/nami/mods/`. Nothing else is needed (`Nami.Sdk.dll` already ships with every Nami install).
 
 Watch `<game>/nami/nami.log` while the game runs.
 

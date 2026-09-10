@@ -10,7 +10,7 @@ How Nami stays safe: it creates exactly one new folder, `<game>/nami/`, and neve
 |---|---|---|
 | Windows 10/11 x64 | Only supported platform | Settings: System: About |
 | A Unity game (Mono or IL2CPP) | Any Unity game on Windows x64 | See step 0 below |
-| `nami-1.0.2.zip` | About 150 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
+| `nami-1.0.4.zip` | About 150 MB, from the [releases page](https://github.com/asanamex/nami/releases) | File exists in Downloads |
 | Backup of the game | A copy of the game folder, or ability to re-download | Second copy exists, or Steam/GOG verify available |
 | No Doorstop proxy in the game folder | `winhttp.dll` or `doorstop_config.ini` with `enabled=true` conflicts with Nami | Game folder has neither file |
 
@@ -29,7 +29,7 @@ How Nami stays safe: it creates exactly one new folder, `<game>/nami/`, and neve
 
 The release zip holds `InstallNami.exe` at its root, next to `manifest.json`, `native/`, and `dotnet/`. Double-click it and answer 5 questions. That is the whole install.
 
-1. Extract `nami-1.0.2.zip` anywhere (Downloads is fine). Keep all extracted files together: the wizard needs its payload (`manifest.json` + `native/nami_boot.exe`) beside it. Separating the exe prints `installer payload not found beside InstallNami.exe`.
+1. Extract `nami-1.0.4.zip` anywhere (Downloads is fine). Keep all extracted files together: the wizard needs its payload (`manifest.json` + `native/nami_boot.exe`) beside it. Separating the exe prints `installer payload not found beside InstallNami.exe`.
 2. Double-click `InstallNami.exe`.
 3. Step 1, find your game: type the game folder path, or pick from your installed Steam games (default library only, read from `steamapps\common`; the Steam app id is auto-detected from `appmanifest_*.acf`).
 4. Step 2, confirm the game executable: pick the real game exe, not a crash handler or updater.
@@ -54,7 +54,7 @@ Expected result: two copies of the game exist, or you confirmed you can re-downl
 
 ### Step 2. Unzip into place
 
-1. Open `nami-1.0.2.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes, plus `InstallNami.exe` at the zip root) — there is no `nami/` folder in the zip itself.
+1. Open `nami-1.0.4.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes, plus `InstallNami.exe` at the zip root) — there is no `nami/` folder in the zip itself.
 2. Create a `nami/` folder directly inside the game folder, next to the game exe, extract the zip into it, then create an empty `mods/` folder inside:
 
 ```
@@ -208,7 +208,7 @@ Full command list with flags: [[CLI-Reference]].
 
 ## Upgrading Nami
 
-1. Download the new `nami-1.0.2.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
+1. Download the new `nami-1.0.4.zip` (new version number) from the [releases page](https://github.com/asanamex/nami/releases).
 2. Easiest: extract it anywhere and run its `InstallNami.exe`, pointing at the same game folder (repair/upgrade entry point). Or re-extract it over `<game>/nami/` by hand, letting files overwrite.
 3. Your mods, config, logs, and markers survive. Framework files refresh.
 4. Boot once and check the log head for the new version line.
