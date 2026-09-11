@@ -33,6 +33,23 @@
 2. Then play your game once with Nami to prove it works with zero mods.
 3. Then pick your path: try the [[Demo-Mods]], play with mods from their authors, or write your own starting at [[First-Mod]].
 
+## Help make the engine better: test your games
+
+Nami is verified on a handful of titles and every Unity build is a little different. The single most valuable thing you can do is run it against YOUR games and report back — working or broken, both count. See [[Verified-Games]] for the current list.
+
+To report a title, [open an issue](https://github.com/asanamex/nami/issues/new) titled `Title: <game name>` and paste:
+
+```
+Nami version:
+Unity version (from the game log or output_log.txt):
+Mono or IL2CPP:
+What you tried (boot / SlowMo toggle / demo mod / your own mod):
+What happened:
+nami/nami.log lines around the problem (last ~30):
+```
+
+No account beyond a free GitHub login, no coding, no logs longer than asked. Confirmed reports get added to [[Verified-Games]] so the next player knows what to expect.
+
 ## Status and license (one line each)
 
 - Status: beta. Expect rough edges and report them: [issues](https://github.com/asanamex/nami/issues).
