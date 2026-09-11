@@ -89,7 +89,7 @@ Steps:
 
 1. Prefer offline single player.
 2. For Steam titles that need online, `nami launch steam` runs injected with full Steam context (in-game status, overlay). Set the id first with `nami launch set --steam-id <appid>`.
-3. For protected (anti-cheat) games, do not inject at all — launch clean from Steam. There is no uninjected relay lane; Nami never hides injection.
+3. For protected (anti-cheat) games, do not inject at all. Launch clean from Steam. There is no uninjected relay lane; Nami never hides injection.
 
 Source: `src/Nami.Cli/Commands/LaunchCommand.cs`, `src/Nami.Core/Configuration/NamiConfig.cs`.
 
@@ -153,7 +153,7 @@ Full table for this and 19 more symptoms: see `Troubleshooting.md` section 3.
 
 ## 13. How do I reload a mod without restarting the game?
 
-Rebuild the DLL into `nami/mods/` (subfolders count too) and keep playing. Nami prepares the new version privately, validates it, and swaps it in atomically — the game never restarts and scene state never resets. Plain mod fields reset (new instance); JSON state in `Context.State` migrates via `MigrateState`.
+Rebuild the DLL into `nami/mods/` (subfolders count too) and keep playing. Nami prepares the new version privately, validates it, and swaps it in atomically. The game never restarts and scene state never resets. Plain mod fields reset (new instance); JSON state in `Context.State` migrates via `MigrateState`.
 
 Steps:
 
@@ -161,7 +161,7 @@ Steps:
 2. Watch `nami.log` for `Reloaded '<id>' gen N -> gen M`.
 3. Check `nami status` for the new generation row and `nami reload-history <mod>` for the attempt record.
 
-If the new version is broken, the old one keeps serving — a failed candidate never unloads the last-known-good generation. A crashing new version quarantines only its own generation; recovery is another reload, never an automatic rollback. No `status.json` while the game runs means no live runtime yet.
+If the new version is broken, the old one keeps serving: a failed candidate never unloads the last-known-good generation. A crashing new version quarantines only its own generation; recovery is another reload, never an automatic rollback. No `status.json` while the game runs means no live runtime yet.
 
 Source: `src/Nami.Core/Chainloader.cs` (coordinator), `src/Nami.Core/Chainloader.Status.cs`, `src/Nami.Cli/Commands/ReloadCommand.cs`. Full behavior: [[Configuration]] section 9, commands: [[CLI-Reference]].
 

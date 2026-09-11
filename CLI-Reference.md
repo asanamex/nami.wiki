@@ -214,7 +214,7 @@ What each does:
 |---|---|
 | `launch` or `launch offline` | Start the game with Nami injected. Wait for exit. |
 | `launch steam` with a Steam id set | Ensure the Steam client runs, sync the id to `steam_appid.txt`, start injected with full Steam context (in-game status, overlay). Nothing after exit. |
-| `launch steam` with no Steam id | Fail with `nami: error: no Steam app id is set` — run `nami launch set --steam-id <appid>` first. |
+| `launch steam` with no Steam id | Fail with `nami: error: no Steam app id is set`. Run `nami launch set --steam-id <appid>` first. |
 
 Expected output (offline):
 
@@ -237,7 +237,7 @@ launching 'C:\Games\MyGame\MyGame.exe' with Nami...
 Expected output (steam, no id anywhere):
 
 ```text
-nami: error: no Steam app id is set — run `nami launch set --steam-id <appid>` first.
+nami: error: no Steam app id is set. Run `nami launch set --steam-id <appid>` first.
 ```
 (`src/Nami.Cli/Commands/LaunchCommand.cs`, `Run` + `EnsureSteamAppContext`. Under the hood it runs `nami_boot.exe "<game.exe>" "<root>\native\nami_loader.dll"`; see `src/Nami.Cli/Launcher.cs`.)
 
@@ -536,7 +536,7 @@ Queues a live-reload request for the running game. The CLI only writes a file; t
 
 Steps:
 
-1. Nami validates the id against installed mod manifests (the same scan `nami list` uses). Unknown id prints `nami reload: unknown mod '...'` to stderr and returns 1 — nothing is written, no bytes are staged.
+1. Nami validates the id against installed mod manifests (the same scan `nami list` uses). Unknown id prints `nami reload: unknown mod '...'` to stderr and returns 1. Nothing is written, no bytes are staged.
 2. With `--source <dll>`, Nami copies the file over `mods/<basename>` first (plain overwrite). Missing source prints `nami reload: source not found: '...'` and returns 1.
 3. Nami writes `nami/reload-requests/<modId>.request` containing `{ "modId": "<id>", "sourceDll": "<basename>" }` (camelCase; `sourceDll` omitted without `--source`). `--all` writes one file per installed mod.
 4. The game's watcher enqueues the request; the runtime prepares a new generation, validates it, and publishes it. Watch `nami.log` and `nami status` for the result.
@@ -589,7 +589,7 @@ retiring: com.example.mymod#1 Quiescing blockers: []
 
 `--json` prints the file raw (same camelCase schema the runtime wrote: `{ version, updatedAt, mods: [{ id, current, lifetime, health, activeExecutions, tasks, timers, subscriptions, waveBindings, reloadCount, lastReload: { success, durationMs, at }, alc }], retiring: [{ modId, generation, lifetime, blockers }] }`).
 
-(`src/Nami.Cli/Commands/StatusCommand.cs`. Writer: `src/Nami.Core/Chainloader.Status.cs`, `WriteStatus` — best-effort, a failed write never fails a reload.)
+(`src/Nami.Cli/Commands/StatusCommand.cs`. Writer: `src/Nami.Core/Chainloader.Status.cs`, `WriteStatus`, best-effort, so a failed write never fails a reload.)
 
 ## reload-history
 

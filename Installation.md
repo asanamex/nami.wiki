@@ -39,7 +39,7 @@ The release zip holds `InstallNami.exe` at its root, next to `manifest.json`, `n
 
 Expected result: `<game>/nami/` exists with `mods/` inside, double-clicking `launchNami.exe` starts the game with Nami, and `nami.log` shows the boot block (same check as Path B step 6).
 
-Repair or upgrade later by re-running the `InstallNami.exe` copy inside `<game>/nami/` — same answers, fresh framework files, your mods and config untouched.
+Repair or upgrade later by re-running the `InstallNami.exe` copy inside `<game>/nami/`. Same answers, fresh framework files, your mods and config untouched.
 
 ## Path B: manual unzip (same zip, by hand)
 
@@ -54,7 +54,7 @@ Expected result: two copies of the game exist, or you confirmed you can re-downl
 
 ### Step 2. Unzip into place
 
-1. Open `nami-1.0.4.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes, plus `InstallNami.exe` at the zip root) — there is no `nami/` folder in the zip itself.
+1. Open `nami-1.0.4.zip`. Inside is the *contents* of a `nami/` folder (flat framework layout: `native/`, `dotnet/`, managed DLLs, plus a `manifest.json` of SHA-256 hashes, plus `InstallNami.exe` at the zip root). There is no `nami/` folder in the zip itself.
 2. Create a `nami/` folder directly inside the game folder, next to the game exe, extract the zip into it, then create an empty `mods/` folder inside:
 
 ```

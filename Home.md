@@ -35,7 +35,7 @@
 
 ## Help make the engine better: test your games
 
-Nami is verified on a handful of titles and every Unity build is a little different. The single most valuable thing you can do is run it against YOUR games and report back — working or broken, both count. See [[Verified-Games]] for the current list.
+Nami is verified on a handful of titles and every Unity build is a little different. The single most valuable thing you can do is run it against YOUR games and report back. Working or broken, both count. See [[Verified-Games]] for the current list.
 
 To report a title, [open an issue](https://github.com/asanamex/nami/issues/new) titled `Title: <game name>` and paste:
 

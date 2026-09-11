@@ -175,7 +175,7 @@ Expected output: a much shorter log with only `Warn`, `Error`, and `Fatal` lines
 
 ## 6. `enableMonoBridge`: the Tide switch
 
-Default: `true` (on) since 1.0.4 — Tide mods work out of the box.
+Default: `true` (on) since 1.0.4, so Tide mods work out of the box.
 
 What it does:
 
@@ -329,10 +329,10 @@ Files the runtime writes (operator view):
 
 | File | When | Shape |
 |---|---|---|
-| `nami/status.json` | On lifecycle transitions only (commit, retire, quarantine, reclamation, shutdown) — never per-frame; writes are best-effort and never fail a reload | `{ version, updatedAt, mods: [{ id, current, lifetime, health, activeExecutions, tasks, timers, subscriptions, waveBindings, reloadCount, lastReload: { success, durationMs, at }, alc }], retiring: [{ modId, generation, lifetime, blockers }] }`, camelCase |
+| `nami/status.json` | On lifecycle transitions only (commit, retire, quarantine, reclamation, shutdown), never per-frame; writes are best-effort and never fail a reload | `{ version, updatedAt, mods: [{ id, current, lifetime, health, activeExecutions, tasks, timers, subscriptions, waveBindings, reloadCount, lastReload: { success, durationMs, at }, alc }], retiring: [{ modId, generation, lifetime, blockers }] }`, camelCase |
 | `nami/reload-history.json` | Every reload attempt, last 50 entries | `[{ modId, from, to, success, error, durationMs, at }]` |
 
-Read them with `nami status [--json]` and `nami reload-history <mod>` (see [[CLI-Reference]]). A `retiring` entry with `blockers: ["2 active execution(s)"]` means the old generation is still draining — normal during play, not an error.
+Read them with `nami status [--json]` and `nami reload-history <mod>` (see [[CLI-Reference]]). A `retiring` entry with `blockers: ["2 active execution(s)"]` means the old generation is still draining. That is normal during play, not an error.
 
 What you see in `nami.log`:
 
@@ -606,7 +606,7 @@ Steps: fix `gameExe` and `steamAppId` to your values, save, restart. Expected ou
 
 ## 14. What is UNVERIFIED
 
-1. VERIFIED: unknown extra keys in `nami.json` are dropped on `Save`. `NamiConfig` has no `JsonExtensionData` member (see the class docstring in `src/Nami.Core/Configuration/NamiConfig.cs`). Do not store custom data in `nami.json` — use your mod's own file or `pluginConfig`.
+1. VERIFIED: unknown extra keys in `nami.json` are dropped on `Save`. `NamiConfig` has no `JsonExtensionData` member (see the class docstring in `src/Nami.Core/Configuration/NamiConfig.cs`). Do not store custom data in `nami.json`; use your mod's own file or `pluginConfig`.
 2. UNVERIFIED: whether `Context.Profiler` still records per-tick timings when `profiler.enabled` is `false`. The chainloader skips timing, so assume it does not.
 3. UNVERIFIED: whether `pluginConfig` mod-id keys match case-sensitively. Use the exact mod id.
 4. UNVERIFIED: exact profiler summary line format beyond `ticks/last/avg/p95/max` plus generation. Check your own `nami.log` for the current wording.

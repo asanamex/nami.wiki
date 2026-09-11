@@ -129,11 +129,11 @@ next steps:
   (or host the zip and point players at: nami install "<game>" --from <url>)
 ```
 
-What is inside the zip (flat layout, about 150 MB — no `nami/` folder inside; players extract it anywhere and run `InstallNami.exe`, or extract it into `<game>/nami/` by hand):
+What is inside the zip (flat layout, about 150 MB with no `nami/` folder inside; players extract it anywhere and run `InstallNami.exe`, or extract it into `<game>/nami/` by hand):
 
 | Entry | Source |
 |---|---|
-| `InstallNami.exe` (zip root) | `tools/nami-setup` publish output — the double-click wizard (see [[Installation]] Path A) |
+| `InstallNami.exe` (zip root) | `tools/nami-setup` publish output, the double-click wizard (see [[Installation]] Path A) |
 | `Nami.Runtime.dll`, `Nami.Runtime.deps.json`, `Nami.Runtime.runtimeconfig.json`, `Nami.Core.dll`, `Nami.Sdk.dll`, `Nami.Tide.dll`, `Nami.Wave.dll` | `ManagedFiles` in `src/Nami.Cli/Stager.cs` |
 | `native/nami_boot.exe`, `native/nami_loader.dll` | Native build output |
 | `dotnet/...` | Bundled .NET runtime |
@@ -270,9 +270,9 @@ legacy lane disabled: next launch is Nami-only (payload kept).
 
 ### Late-kick timing, honestly
 
-Nami wants Doorstop timing (before first managed code), but the `mono_jit_init` detours are now transparent passthroughs — timing markers only, never the boot path. The watcher late sequence is the SOLE boot path (`native/loader/inex_bootstrap.cpp`): once a window is visible and the script domain is stable, one atomic drain call runs preloader `Start` (deferred out of `jit_init` so the AppDomain is stable) plus a chainloader kick (`Initialize` + `Start`, both guarded). Nami sets four `DOORSTOP_*` env vars first (`DOORSTOP_PROCESS_PATH`, `DOORSTOP_MANAGED_FOLDER_DIR` as `<exe>_Data\Managed`, `DOORSTOP_INVOKE_DLL_PATH` at `nami\inex\BepInEx\core\BepInEx.Preloader.dll`, `DOORSTOP_DLL_SEARCH_DIRS` at `nami\inex\BepInEx\core`). `doorstop_config.ini` is never read.
+Nami wants Doorstop timing (before first managed code), but the `mono_jit_init` detours are now transparent passthroughs: timing markers only, never the boot path. The watcher late sequence is the SOLE boot path (`native/loader/inex_bootstrap.cpp`): once a window is visible and the script domain is stable, one atomic drain call runs preloader `Start` (deferred out of `jit_init` so the AppDomain is stable) plus a chainloader kick (`Initialize` + `Start`, both guarded). Nami sets four `DOORSTOP_*` env vars first (`DOORSTOP_PROCESS_PATH`, `DOORSTOP_MANAGED_FOLDER_DIR` as `<exe>_Data\Managed`, `DOORSTOP_INVOKE_DLL_PATH` at `nami\inex\BepInEx\core\BepInEx.Preloader.dll`, `DOORSTOP_DLL_SEARCH_DIRS` at `nami\inex\BepInEx\core`). `doorstop_config.ini` is never read.
 
-Net effect for players: legacy mods always load late — they can appear after the scene is live, not at process start. This is normal, not a missed hook. If `LogOutput.log` is absent, the legacy runtime has not finished a boot yet.
+Net effect for players: legacy mods always load late; they can appear after the scene is live, not at process start. This is normal, not a missed hook. If `LogOutput.log` is absent, the legacy runtime has not finished a boot yet.
 
 ## Lane 4: interop offline projection flow (IL2CPP modders)
 

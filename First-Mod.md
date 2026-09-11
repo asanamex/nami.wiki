@@ -145,15 +145,15 @@ The chainloader (source: `src/Nami.Core/Chainloader.cs`) drives every mod throug
 | 1 | `Attach(context)` | Right after construction. Internal, not yours. | Nothing. This is when `Context` becomes valid. |
 | 2 | `OnLoad()` | Once per generation, after dependencies load. | Setup: read config, restore `Context.State`, log a hello line. |
 | 3 | `OnUpdate()` | Every tick while the generation is `Running`. Typically ~16 ms apart (host driven). | Small per-tick work. Return fast. |
-| 4 | `OnUnload()` | Exactly once per retired generation, after in-flight executions drain — never while a callback is inside your mod. Triggers: game exit, hot reload, delete, quarantine. | Cleanup of anything you did not hand to `Context`. Runs even when quarantine fires. |
+| 4 | `OnUnload()` | Exactly once per retired generation, after in-flight executions drain, never while a callback is inside your mod. Triggers: game exit, hot reload, delete, quarantine. | Cleanup of anything you did not hand to `Context`. Runs even when quarantine fires. |
 
 Rules that bite juniors:
 
 1. `OnLoad` throwing does not crash the game. That generation is marked `Failed` and never serves; at boot a failed record is kept for diagnostics, on reload the previous generation keeps serving. The error goes to the log.
-2. `OnUpdate` throwing does not crash the game either. The miss is counted. After 5 consecutive throws (default `quarantineThreshold`, source: `src/Nami.Core/Configuration/NamiConfig.cs`), Nami quarantines that generation: new executions stop, `OnUnload` runs after the drain, the game keeps running. Quarantine never reactivates the previous generation — recovery is a new validated reload.
+2. `OnUpdate` throwing does not crash the game either. The miss is counted. After 5 consecutive throws (default `quarantineThreshold`, source: `src/Nami.Core/Configuration/NamiConfig.cs`), Nami quarantines that generation: new executions stop, `OnUnload` runs after the drain, the game keeps running. Quarantine never reactivates the previous generation. Recovery is a new validated reload.
 3. Keep `OnUnload` simple. It runs on the teardown path where scheduling new work (`Track`, `OnCleanup`, `Subscribe`, `RequestReload`) is rejected.
-4. A new hot-reload generation means a brand new instance. Plain fields reset. To carry state across reloads, use `Context.State` (host-owned JSON per mod id) plus `MigrateState(fromVersion, json)` for schema bumps — the candidate migrates against a read-only snapshot and it commits only with the generation. Returning `false` from `OnValidate()` rejects the candidate before anything publishes.
-5. Own your resources: hand disposables to `Context.Own(...)`, background work to `Context.Track(task)` (combine the body with `Context.Lifetime` so retirement can cooperatively stop it), cleanup callbacks to `Context.OnCleanup(...)`, event wiring to `Context.Subscribe(add, remove, handler)`. Retirement disposes in order with a budget and reports survivors in `status.json`. A bare `new Timer()` you never hand over is untracked — Nami reports retention symptoms but guarantees nothing for it.
+4. A new hot-reload generation means a brand new instance. Plain fields reset. To carry state across reloads, use `Context.State` (host-owned JSON per mod id) plus `MigrateState(fromVersion, json)` for schema bumps. The candidate migrates against a read-only snapshot and it commits only with the generation. Returning `false` from `OnValidate()` rejects the candidate before anything publishes.
+5. Own your resources: hand disposables to `Context.Own(...)`, background work to `Context.Track(task)` (combine the body with `Context.Lifetime` so retirement can cooperatively stop it), cleanup callbacks to `Context.OnCleanup(...)`, event wiring to `Context.Subscribe(add, remove, handler)`. Retirement disposes in order with a budget and reports survivors in `status.json`. A bare `new Timer()` you never hand over is untracked. Nami reports retention symptoms but guarantees nothing for it.
 
 ## Step 6: Declare dependencies (only if you need them)
 
@@ -219,7 +219,7 @@ There are two loops. Use loop A first. Loop B teaches what A does for you.
 
 | Path | What lives there |
 |---|---|
-| `<game>/nami/mods/**/*.dll` | Your mod DLLs, top level or subfolders — all watched. This is the only folder you write to as a modder. |
+| `<game>/nami/mods/**/*.dll` | Your mod DLLs, top level or subfolders, all watched. This is the only folder you write to as a modder. |
 | `<game>/nami/nami.log` | Chainloader lines (`Loaded`, `Unloaded`, `Hot reload:`, `Reloaded ... gen N -> gen M`, `Removed: ...`) plus your `Context.Log` lines. |
 | `<game>/nami/nami.json` | Nami settings. You do not need to edit it for this page. See [[Configuration]]. |
 
