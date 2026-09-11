@@ -3,6 +3,7 @@
 - [[Home]]
 - [[Installation]]
 - [[Demo-Mods]]
+- [[Verified-Games]]
 - [[First-Mod]]
 - [[Tide-Guide]]
 - [[Wave-Guide]]
